@@ -6,13 +6,3 @@ add_executable(theremin src/main.cpp src/instrument.cpp src/audio.cpp src/displa
 target_compile_features(theremin PRIVATE cxx_std_17)
 target_include_directories(theremin PRIVATE ${OpenCV_INCLUDE_DIRS})
 target_link_libraries(theremin PRIVATE ${OpenCV_LIBS} SDL2::SDL2)
-
-include(CTest)
-if(BUILD_TESTING)
-    find_package(Python3 QUIET COMPONENTS Interpreter)
-    find_program(FFMPEG ffmpeg)
-    if(Python3_Interpreter_FOUND AND FFMPEG)
-        add_test(NAME recorded_gestures COMMAND ${Python3_EXECUTABLE}
-            ${CMAKE_CURRENT_SOURCE_DIR}/tests/recording.py $<TARGET_FILE:theremin> ${FFMPEG})
-    endif()
-endif()

@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
-#include <vector>
+#include <optional>
 
 namespace {
 cv::Mat smooth(const cv::Mat& frame) {
@@ -43,22 +43,13 @@ double height(cv::Point point, cv::Rect zone) {
     return std::clamp(1.0 - (point.y - zone.y) / double(zone.height - 1), 0.0, 1.0);
 }
 
-void hand(cv::Mat& frame, int x, int y) {
-    cv::Scalar color(140, 178, 218);
-    cv::rectangle(frame, {x-12,y+34}, {x+12,frame.rows-1}, color, cv::FILLED);
-    cv::ellipse(frame, {x,y+32}, {20,22}, 0, 0, 360, color, cv::FILLED);
-    for (int i = -1; i <= 2; ++i) {
-        int dx = i*8-4;
-        cv::line(frame, {x+dx,y+26}, {x+dx,y+3*std::abs(i)}, color, 7, cv::LINE_AA);
-    }
-}
 }
 
 void Instrument::calibrate(const cv::Mat& frame) {
     background = smooth(frame);
 }
 
-Voice Instrument::track(cv::Mat& frame, bool draw) {
+Voice Instrument::track(cv::Mat& frame) {
     if (frame.size() != background.size() || frame.cols < 32 || frame.rows < 32)
         throw std::runtime_error("Input must have a consistent resolution of at least 32 x 32.");
     cv::Mat diff, mask;
@@ -75,26 +66,14 @@ Voice Instrument::track(cv::Mat& frame, bool draw) {
     Voice voice;
     if (pitch) voice.hz = 110.0 * std::exp2(3.0 * height(*pitch, pitchZone));
     if (volume && pitch) voice.level = height(*volume, volumeZone);
-    if (draw) {
-        auto overlay = [&](cv::Rect box, std::optional<cv::Point> point, const char* label, cv::Scalar color) {
-            cv::rectangle(frame, box, color, 2);
-            cv::putText(frame, label, {box.x, box.y-6}, cv::FONT_HERSHEY_SIMPLEX, 0.55, color, 1, cv::LINE_AA);
-            if (point) cv::circle(frame, *point, 7, color, 2, cv::LINE_AA);
-        };
-        overlay(pitchZone, pitch, "PITCH", {120,230,195});
-        overlay(volumeZone, volume, "VOLUME", {255,188,130});
-        const auto status = pitch && volume ? cv::format("%.0f Hz   %.0f%%",voice.hz,100*voice.level) : cv::String("Muted - one hand per zone");
-        cv::putText(frame, status, {w/20,h-h/24}, cv::FONT_HERSHEY_SIMPLEX, 0.6, {245,245,245}, 1, cv::LINE_AA);
-    }
+    auto overlay = [&](cv::Rect box, std::optional<cv::Point> point, const char* label, cv::Scalar color) {
+        cv::rectangle(frame, box, color, 2);
+        cv::putText(frame, label, {box.x, box.y-6}, cv::FONT_HERSHEY_SIMPLEX, 0.55, color, 1, cv::LINE_AA);
+        if (point) cv::circle(frame, *point, 7, color, 2, cv::LINE_AA);
+    };
+    overlay(pitchZone, pitch, "PITCH", {120,230,195});
+    overlay(volumeZone, volume, "VOLUME", {255,188,130});
+    const auto status = pitch && volume ? cv::format("%.0f Hz   %.0f%%",voice.hz,100*voice.level) : cv::String("Muted - one hand per zone");
+    cv::putText(frame, status, {w/20,h-h/24}, cv::FONT_HERSHEY_SIMPLEX, 0.6, {245,245,245}, 1, cv::LINE_AA);
     return voice;
-}
-
-cv::Mat demoFrame(int index) {
-    cv::Mat frame(360,640,CV_8UC3,cv::Scalar(48,40,32));
-    const double t = index / double(demoFps);
-    if (t >= 1 && t < 9) {
-        hand(frame,150,cvRound(160 + 85*std::cos((t-1)*1.6)));
-        hand(frame,485,cvRound(137 - 68*std::sin((t-1)*0.9)));
-    }
-    return frame;
 }

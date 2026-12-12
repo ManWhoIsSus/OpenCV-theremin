@@ -8,7 +8,7 @@ public:
     explicit Display(cv::Size size);
     ~Display();
     void show(const cv::Mat& frame);
-    int wait(int milliseconds);
+    int pollKey();
 private:
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window{nullptr, SDL_DestroyWindow};
     std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer{nullptr, SDL_DestroyRenderer};

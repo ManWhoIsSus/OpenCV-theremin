@@ -29,15 +29,11 @@ void Display::show(const cv::Mat& frame) {
     SDL_RenderPresent(renderer.get());
 }
 
-int Display::wait(int milliseconds) {
-    Uint64 end = SDL_GetPerformanceCounter() + milliseconds*SDL_GetPerformanceFrequency()/1000;
+int Display::pollKey() {
     SDL_Event event;
-    while (SDL_WaitEventTimeout(&event,milliseconds)) {
+    while (SDL_PollEvent(&event)) {
         if (event.type == SDL_QUIT) return SDLK_ESCAPE;
         if (event.type == SDL_KEYDOWN) return event.key.keysym.sym;
-        Uint64 now = SDL_GetPerformanceCounter();
-        if (now >= end) break;
-        milliseconds = static_cast<int>((end-now)*1000/SDL_GetPerformanceFrequency());
     }
     return 0;
 }
